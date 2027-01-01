@@ -1,0 +1,15 @@
+name: Feature or performance proposal
+description: Suggest an addition or an optimization
+labels: [enhancement]
+body:
+  - type: input
+    id: phase
+    attributes:
+      label: Related phase in PLAN.md
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Problem and proposal
+      description: For performance proposals, include measurements made as in docs/performance.md.
+    validations:
+      required: true

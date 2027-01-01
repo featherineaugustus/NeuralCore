@@ -193,13 +193,15 @@ Introduce backend abstraction at the point when at least two implementations req
 
 | Phase | Status |
 |---|---|
-| 0 - Bootstrap | Complete locally; the first hosted CI run is pending |
-| 1 - Tensor fundamentals | Complete locally; the first hosted CI run is pending |
+| 0 - Bootstrap | Complete |
+| 1 - Tensor fundamentals | Complete |
 | 2 to 8 | Not started |
 
 Phases 0 and 1 were validated on 2027-01-01. All 65 tests passed with MSVC 19.52 (Debug, Release,
 ASan) on Windows 11, and with GCC 14 (Debug, Release, ASan+UBSan) and Clang 20 (Release, ASan+UBSan)
 on Ubuntu 26.04 under WSL2. Broadcasting and transpose, optional in Phase 1, are included.
+The [first hosted CI run](https://github.com/featherineaugustus/NeuralCore/actions/runs/53090388411)
+also passed with GCC, Clang and MSVC in Debug, Release and sanitizer builds.
 Measurements are in [docs/performance.md](docs/performance.md).
 
 ### Phase 0 — Bootstrap (v0.0.1)

@@ -1,0 +1,31 @@
+# Build output
+/build*/
+/out/
+/CMakeUserPresets.json
+compile_commands.json
+
+# IDEs and tools
+.vs/
+.vscode/
+.idea/
+.cache/
+.claude/
+*.user
+*.swp
+.DS_Store
+__pycache__/
+.venv/
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Model weights
+/models/
+*.gguf
+*.safetensors
+*.onnx
+*.pt
+*.pth

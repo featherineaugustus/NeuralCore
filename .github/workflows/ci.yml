@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.name }} ${{ matrix.preset }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [GCC, Clang, MSVC]
+        preset: [debug, release, sanitize]
+        include:
+          - { name: GCC, os: ubuntu-24.04, cxx: g++ }
+          - { name: Clang, os: ubuntu-24.04, cxx: clang++ }
+          - { name: MSVC, os: windows-2025, cxx: cl }
+    env:
+      CXX: ${{ matrix.cxx }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The ASan runtime DLL is found through the Visual Studio environment.
+      - name: Load Visual Studio environment
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" >nul && set" |
+            Where-Object { $_ -match '^(PATH|INCLUDE|LIB|LIBPATH)=' } |
+            Out-File $env:GITHUB_ENV -Append -Encoding utf8
+      - run: cmake --preset ${{ matrix.preset }}
+      - run: cmake --build --preset ${{ matrix.preset }} --parallel 4
+      - run: ctest --preset ${{ matrix.preset }} --parallel 4
+      - name: Check that the benchmarks run
+        if: matrix.preset == 'release' && runner.os == 'Linux'
+        run: ./build/release/neuralcore_benchmarks --benchmark_min_time=1x
+
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: pipx install clang-format==22.1.3
+      - run: pipx install clang-tidy==22.1.0
+      - name: clang-format
+        run: git ls-files '*.cpp' '*.hpp' | xargs clang-format --dry-run --Werror
+      - name: clang-tidy
+        run: |
+          cmake -S . -B build/tidy -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+            -DNEURALCORE_BUILD_TESTS=OFF
+          git ls-files 'src/*.cpp' 'apps/*.cpp' 'examples/*.cpp' | xargs -n 1 -P 4 clang-tidy -p build/tidy --quiet
